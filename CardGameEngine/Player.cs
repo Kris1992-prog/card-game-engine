@@ -56,6 +56,16 @@ namespace CardGameEngine
             }
         }
 
+        public void EndTurn()
+        {
+            foreach (var card in Board)
+            {
+                card.CanAttack = false;
+            }
+
+            Console.WriteLine($"--- Fine turno di {Name} ---");
+        }
+
         // Evocazione: sposta la carta dalla Mano alla Plancia
         public bool PlayCard(Card card)
         {

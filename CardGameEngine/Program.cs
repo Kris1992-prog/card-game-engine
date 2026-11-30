@@ -71,6 +71,25 @@ namespace CardGameEngine
             p1.AttackCreature(goblinCombattimento, arciere, p2);
 
             Console.WriteLine($"\nFine simulazione -> Creature su plancia {p1.Name}: {p1.Board.Count} | Creature su plancia {p2.Name}: {p2.Board.Count}");
+
+            // --- Parte 3: Gestione Turni e Condizione di Vittoria con GameManager ---
+            Console.WriteLine("\n--- Parte 3: Simulazione Partita con GameManager ---");
+
+            Player p1Game = new Player("Kris", 20, new List<Card> { goblinTemplate, orcoTemplate });
+            Player p2Game = new Player("Nemico", 4, new List<Card> { orcoTemplate, goblinTemplate });
+
+            GameManager game = new GameManager(p1Game, p2Game);
+            game.StartGame();
+
+            Card incursore = new Card(11, "Incursore Rapido", 2, 4, 2, hasCharge: true);
+            p1Game.Board.Add(incursore);
+
+            game.AttackDirectly(incursore);
+
+            Console.WriteLine($"Partita terminata: {game.IsGameOver} | Vincitore: {game.Winner?.Name ?? "Nessuno"}");
+
+            // Deve essere bloccato perché la partita è già conclusa
+            game.NextTurn();
         }
     }
 }
