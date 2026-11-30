@@ -14,11 +14,11 @@ jobs:
     steps:
       # 1. Clona il repository sul runner di GitHub
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       # 2. Configura l'SDK di .NET 9.0
       - name: Setup .NET 9.0
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '9.0.x'
 
@@ -30,7 +30,7 @@ jobs:
       - name: Build solution
         run: dotnet build CardGameEngineSolution.sln --configuration Release --no-restore
 
-      # 5. NUOVO: Esegue automaticamente tutti i test unitari
+      # 5. Esegue automaticamente tutti i test unitari
       - name: Run unit tests
         run: dotnet test CardGameEngineSolution.sln --configuration Release --no-build
 
@@ -46,7 +46,7 @@ jobs:
     steps:
       # 1. Clona il repository
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       # 2. Normalizza il nome dell'immagine in minuscolo (requisito di Docker)
       - name: Set lowercase image name
@@ -64,11 +64,11 @@ jobs:
 
       # 4. Configura Docker Buildx
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       # 5. Build e Push dell'immagine con tag latest e SHA del commit
       - name: Build and push Docker image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           context: .
           push: true
