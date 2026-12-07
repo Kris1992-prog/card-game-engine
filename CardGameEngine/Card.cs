@@ -1,5 +1,14 @@
 namespace CardGameEngine
 {
+    public enum SpellEffectType
+    {
+        None = 0,
+        DamageTargetCreature = 1,
+        DamageOpponent = 2,
+        HealPlayer = 3,
+        DrawCards = 4
+    }
+
     public class Card
     {
         public int Id { get; set; }
@@ -12,6 +21,8 @@ namespace CardGameEngine
         public bool CanAttack { get; set; }
         public bool HasTaunt { get; set; }
         public bool HasCharge { get; set; }
+        public SpellEffectType SpellEffect { get; set; }
+        public int EffectValue { get; set; }
 
         public Card(
             int id,
@@ -21,7 +32,9 @@ namespace CardGameEngine
             int defense,
             string cardType = "Creature",
             bool hasTaunt = false,
-            bool hasCharge = false)
+            bool hasCharge = false,
+            SpellEffectType spellEffect = SpellEffectType.None,
+            int effectValue = 0)
         {
             Id = id;
             Name = name;
@@ -32,7 +45,9 @@ namespace CardGameEngine
             CardType = cardType;
             HasTaunt = hasTaunt;
             HasCharge = hasCharge;
-            CanAttack = hasCharge; // Se ha Carica attacca subito, altrimenti ha debolezza da evocazione
+            CanAttack = cardType == "Creature" && hasCharge;
+            SpellEffect = spellEffect;
+            EffectValue = effectValue;
         }
 
         public override string ToString()
@@ -40,6 +55,8 @@ namespace CardGameEngine
             string abilities = "";
             if (HasTaunt) abilities += " | Provocazione";
             if (HasCharge) abilities += " | Carica";
+            if (CardType == "Spell" && SpellEffect != SpellEffectType.None)
+                abilities += $" | Effetto: {SpellEffect} ({EffectValue})";
 
             return $"[{Name} | Costo: {Cost} | ATK: {Attack} / DEF: {CurrentDefense}/{MaxDefense} | Tipo: {CardType}{abilities}]";
         }

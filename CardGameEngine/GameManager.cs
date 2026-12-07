@@ -46,6 +46,22 @@ namespace CardGameEngine
             return CurrentPlayer.PlayCard(card);
         }
 
+        public bool CastSpell(Card spell, Card? targetCreature = null)
+        {
+            if (EnsureGameActive())
+            {
+                return false;
+            }
+
+            bool casted = CurrentPlayer.CastSpell(spell, OpponentPlayer, targetCreature);
+            if (casted)
+            {
+                CheckVictoryCondition();
+            }
+
+            return casted;
+        }
+
         public void AttackCreature(Card attacker, Card target)
         {
             if (EnsureGameActive())

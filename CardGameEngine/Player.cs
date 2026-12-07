@@ -8,6 +8,7 @@ namespace CardGameEngine
     {
         public string Name { get; set; }
         public int Hp { get; set; }
+        public int MaxHp { get; set; }
         public int MaxMana { get; set; }
         public int CurrentMana { get; set; }
         public Deck PlayerDeck { get; set; }
@@ -18,6 +19,7 @@ namespace CardGameEngine
         {
             Name = name;
             Hp = initialHp;
+            MaxHp = initialHp;
             MaxMana = 0;
             CurrentMana = 0;
             PlayerDeck = new Deck(startingDeck);
@@ -69,6 +71,12 @@ namespace CardGameEngine
         // Evocazione: sposta la carta dalla Mano alla Plancia
         public bool PlayCard(Card card)
         {
+            if (card is null)
+            {
+                Console.WriteLine("[ERRORE] Carta non valida.");
+                return false;
+            }
+
             if (CurrentMana >= card.Cost)
             {
                 CurrentMana -= card.Cost;
@@ -76,6 +84,7 @@ namespace CardGameEngine
 
                 if (card.CardType == "Creature")
                 {
+                    card.CanAttack = card.HasCharge;
                     Board.Add(card);
                     Console.WriteLine($"[EVOCAZIONE] {Name} evoca '{card.Name}' sulla plancia!");
                 }
@@ -89,6 +98,89 @@ namespace CardGameEngine
 
             Console.WriteLine($"[ERRORE] Mana insufficiente per {card.Name}!");
             return false;
+        }
+
+        // Lancio Magia competitiva con bersaglio opzionale
+        public bool CastSpell(Card spell, Player opponent, Card? targetCreature = null)
+        {
+            if (spell is null || spell.CardType != "Spell")
+            {
+                Console.WriteLine("[ERRORE] La carta selezionata non è una Magia.");
+                return false;
+            }
+
+            if (opponent is null)
+            {
+                Console.WriteLine("[ERRORE] Avversario non valido.");
+                return false;
+            }
+
+            if (CurrentMana < spell.Cost)
+            {
+                Console.WriteLine($"[ERRORE] Mana insufficiente per {spell.Name} (richiesto: {spell.Cost}, disponibile: {CurrentMana}).");
+                return false;
+            }
+
+            switch (spell.SpellEffect)
+            {
+                case SpellEffectType.DamageTargetCreature:
+                    if (targetCreature is null || !opponent.Board.Contains(targetCreature))
+                    {
+                        Console.WriteLine($"[ERRORE] Bersaglio creatura non valido per {spell.Name}.");
+                        return false;
+                    }
+
+                    CurrentMana -= spell.Cost;
+                    Hand.Remove(spell);
+                    targetCreature.CurrentDefense -= spell.EffectValue;
+                    Console.WriteLine($"[MAGIA] {Name} lancia '{spell.Name}' su {targetCreature.Name} infliggendo {spell.EffectValue} danni!");
+
+                    if (targetCreature.CurrentDefense <= 0)
+                    {
+                        Console.WriteLine($"[DISTRUZIONE] {targetCreature.Name} di {opponent.Name} è stata distrutta dalla magia!");
+                        opponent.Board.Remove(targetCreature);
+                    }
+                    return true;
+
+                case SpellEffectType.DamageOpponent:
+                    CurrentMana -= spell.Cost;
+                    Hand.Remove(spell);
+                    opponent.Hp -= spell.EffectValue;
+                    Console.WriteLine($"[MAGIA] {Name} lancia '{spell.Name}' infliggendo {spell.EffectValue} danni diretti a {opponent.Name}! (HP {opponent.Name}: {opponent.Hp})");
+                    return true;
+
+                case SpellEffectType.HealPlayer:
+                    CurrentMana -= spell.Cost;
+                    Hand.Remove(spell);
+                    int hpPrima = Hp;
+                    Hp = Math.Min(MaxHp, Hp + spell.EffectValue);
+                    Console.WriteLine($"[MAGIA] {Name} lancia '{spell.Name}' e recupera {Hp - hpPrima} HP! (HP {Name}: {Hp}/{MaxHp})");
+                    return true;
+
+                case SpellEffectType.DrawCards:
+                    CurrentMana -= spell.Cost;
+                    Hand.Remove(spell);
+                    Console.WriteLine($"[MAGIA] {Name} lancia '{spell.Name}' e pesca {spell.EffectValue} carte!");
+                    for (int i = 0; i < spell.EffectValue; i++)
+                    {
+                        Card? drawnCard = PlayerDeck.DrawCard();
+                        if (drawnCard != null)
+                        {
+                            Hand.Add(drawnCard);
+                            Console.WriteLine($"-> {Name} pesca: {drawnCard.Name}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"-> Il mazzo è vuoto! {Name} subisce 2 danni da stanchezza (Fatigue).");
+                            Hp -= 2;
+                        }
+                    }
+                    return true;
+
+                default:
+                    Console.WriteLine($"[ERRORE] Effetto magia non valido per {spell.Name}.");
+                    return false;
+            }
         }
 
         // Combattimento: Creatura vs Creatura (con controllo Provocazione)

@@ -5,7 +5,9 @@
     "ManaCost": 1,
     "Attack": 2,
     "Health": 1,
-    "HasTaunt": false
+    "CardType": "Creature",
+    "HasTaunt": false,
+    "HasCharge": false
   },
   {
     "Id": 2,
@@ -13,7 +15,9 @@
     "ManaCost": 3,
     "Attack": 2,
     "Health": 5,
-    "HasTaunt": true
+    "CardType": "Creature",
+    "HasTaunt": true,
+    "HasCharge": false
   },
   {
     "Id": 3,
@@ -21,6 +25,56 @@
     "ManaCost": 2,
     "Attack": 3,
     "Health": 2,
-    "HasTaunt": false
+    "CardType": "Creature",
+    "HasTaunt": false,
+    "HasCharge": false
+  },
+  {
+    "Id": 4,
+    "Name": "Dardo Infuocato",
+    "ManaCost": 2,
+    "Attack": 0,
+    "Health": 0,
+    "CardType": "Spell",
+    "HasTaunt": false,
+    "HasCharge": false,
+    "SpellEffect": 1,
+    "EffectValue": 3
+  },
+  {
+    "Id": 5,
+    "Name": "Palla di Fuoco",
+    "ManaCost": 4,
+    "Attack": 0,
+    "Health": 0,
+    "CardType": "Spell",
+    "HasTaunt": false,
+    "HasCharge": false,
+    "SpellEffect": 2,
+    "EffectValue": 4
+  },
+  {
+    "Id": 6,
+    "Name": "Luce Curativa",
+    "ManaCost": 2,
+    "Attack": 0,
+    "Health": 0,
+    "CardType": "Spell",
+    "HasTaunt": false,
+    "HasCharge": false,
+    "SpellEffect": 3,
+    "EffectValue": 4
+  },
+  {
+    "Id": 7,
+    "Name": "Intuizione Arcana",
+    "ManaCost": 3,
+    "Attack": 0,
+    "Health": 0,
+    "CardType": "Spell",
+    "HasTaunt": false,
+    "HasCharge": false,
+    "SpellEffect": 4,
+    "EffectValue": 2
   }
 ]
