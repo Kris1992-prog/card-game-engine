@@ -6,6 +6,9 @@ namespace CardGameEngine
 {
     public class Player
     {
+        public const int MaxHandSize = 10;
+        public const int MaxBoardSize = 7;
+
         public string Name { get; set; }
         public int Hp { get; set; }
         public int MaxHp { get; set; }
@@ -28,6 +31,27 @@ namespace CardGameEngine
             Board = new List<Card>();
         }
 
+        private void DrawAndAddCard()
+        {
+            Card? drawnCard = PlayerDeck.DrawCard();
+            if (drawnCard != null)
+            {
+                if (Hand.Count >= MaxHandSize)
+                {
+                    Console.WriteLine($"-> [MANO PIENA] {Name} ha già {MaxHandSize} carte in mano: '{drawnCard.Name}' viene bruciata!");
+                    return;
+                }
+
+                Hand.Add(drawnCard);
+                Console.WriteLine($"-> {Name} pesca: {drawnCard.Name}");
+            }
+            else
+            {
+                Console.WriteLine($"-> Il mazzo è vuoto! {Name} subisce 2 danni da stanchezza (Fatigue).");
+                Hp -= 2;
+            }
+        }
+
         public void StartTurn()
         {
             if (MaxMana < 10)
@@ -45,17 +69,7 @@ namespace CardGameEngine
             Console.WriteLine($"\n--- Turno di {Name} ---");
             Console.WriteLine($"Mana: {CurrentMana}/{MaxMana} | HP: {Hp}");
 
-            Card? drawnCard = PlayerDeck.DrawCard();
-            if (drawnCard != null)
-            {
-                Hand.Add(drawnCard);
-                Console.WriteLine($"-> {Name} pesca: {drawnCard.Name}");
-            }
-            else
-            {
-                Console.WriteLine($"-> Il mazzo è vuoto! {Name} subisce 2 danni da stanchezza (Fatigue).");
-                Hp -= 2;
-            }
+            DrawAndAddCard();
         }
 
         public void EndTurn()
@@ -68,12 +82,18 @@ namespace CardGameEngine
             Console.WriteLine($"--- Fine turno di {Name} ---");
         }
 
-        // Evocazione: sposta la carta dalla Mano alla Plancia
+        // Evocazione: sposta la carta dalla Mano alla Plancia rispettando il limite di plancia
         public bool PlayCard(Card card)
         {
             if (card is null)
             {
                 Console.WriteLine("[ERRORE] Carta non valida.");
+                return false;
+            }
+
+            if (card.CardType == "Creature" && Board.Count >= MaxBoardSize)
+            {
+                Console.WriteLine($"[ERRORE] Plancia piena ({MaxBoardSize}/{MaxBoardSize}): impossibile evocare '{card.Name}'.");
                 return false;
             }
 
@@ -86,7 +106,7 @@ namespace CardGameEngine
                 {
                     card.CanAttack = card.HasCharge;
                     Board.Add(card);
-                    Console.WriteLine($"[EVOCAZIONE] {Name} evoca '{card.Name}' sulla plancia!");
+                    Console.WriteLine($"[EVOCAZIONE] {Name} evoca '{card.Name}' sulla plancia! ({Board.Count}/{MaxBoardSize})");
                 }
                 else
                 {
@@ -163,17 +183,7 @@ namespace CardGameEngine
                     Console.WriteLine($"[MAGIA] {Name} lancia '{spell.Name}' e pesca {spell.EffectValue} carte!");
                     for (int i = 0; i < spell.EffectValue; i++)
                     {
-                        Card? drawnCard = PlayerDeck.DrawCard();
-                        if (drawnCard != null)
-                        {
-                            Hand.Add(drawnCard);
-                            Console.WriteLine($"-> {Name} pesca: {drawnCard.Name}");
-                        }
-                        else
-                        {
-                            Console.WriteLine($"-> Il mazzo è vuoto! {Name} subisce 2 danni da stanchezza (Fatigue).");
-                            Hp -= 2;
-                        }
+                        DrawAndAddCard();
                     }
                     return true;
 
