@@ -10,9 +10,25 @@ namespace CardGameEngine
 
         public Deck(List<Card> initialCards)
         {
+            if (initialCards is null)
+            {
+                throw new ArgumentNullException(nameof(initialCards));
+            }
+
             // Copia le carte iniziali per creare il mazzo
             cards = new List<Card>(initialCards);
             random = new Random();
+        }
+
+        // Reinserisce una carta nel mazzo (utile per mulligan o rimescolamento)
+        public void AddCard(Card card)
+        {
+            if (card is null)
+            {
+                throw new ArgumentNullException(nameof(card));
+            }
+
+            cards.Add(card);
         }
 
         // Metodo per mischiare il mazzo (Algoritmo Fisher-Yates)

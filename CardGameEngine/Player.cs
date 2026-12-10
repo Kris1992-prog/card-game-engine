@@ -17,6 +17,8 @@ namespace CardGameEngine
         public Deck PlayerDeck { get; set; }
         public List<Card> Hand { get; set; }
         public List<Card> Board { get; set; }
+        public List<Card> Graveyard { get; set; }
+        public bool HasMulliganed { get; private set; }
 
         public Player(string name, int initialHp, List<Card> startingDeck)
         {
@@ -29,6 +31,116 @@ namespace CardGameEngine
             PlayerDeck.Shuffle();
             Hand = new List<Card>();
             Board = new List<Card>();
+            Graveyard = new List<Card>();
+            HasMulliganed = false;
+        }
+
+        // Pesca la mano iniziale prima del primo turno
+        public void DrawStartingHand(int count = 3)
+        {
+            if (count <= 0)
+            {
+                return;
+            }
+
+            Console.WriteLine($"[MANO INIZIALE] {Name} pesca {count} carte iniziali:");
+            for (int i = 0; i < count; i++)
+            {
+                if (Hand.Count >= MaxHandSize)
+                {
+                    break;
+                }
+
+                Card? drawnCard = PlayerDeck.DrawCard();
+                if (drawnCard == null)
+                {
+                    break;
+                }
+
+                Hand.Add(drawnCard);
+                Console.WriteLine($"-> {Name} riceve in mano iniziale: {drawnCard.Name}");
+            }
+        }
+
+        // Sostituisce una sola volta le carte scelte dalla mano iniziale
+        public bool Mulligan(IEnumerable<Card>? cardsToReplace)
+        {
+            if (HasMulliganed)
+            {
+                Console.WriteLine($"[ERRORE] {Name} ha già effettuato il mulligan iniziale.");
+                return false;
+            }
+
+            HasMulliganed = true;
+
+            if (cardsToReplace == null)
+            {
+                Console.WriteLine($"[MULLIGAN] {Name} mantiene tutta la mano iniziale.");
+                return true;
+            }
+
+            List<Card> validReplacements = cardsToReplace
+                .Where(c => c != null && Hand.Contains(c))
+                .Distinct()
+                .ToList();
+
+            if (validReplacements.Count == 0)
+            {
+                Console.WriteLine($"[MULLIGAN] {Name} non sostituisce nessuna carta.");
+                return true;
+            }
+
+            foreach (var card in validReplacements)
+            {
+                Hand.Remove(card);
+            }
+
+            int cardsToDraw = validReplacements.Count;
+            int drawnCount = 0;
+
+            // Pesca prima dal mazzo esistente così da non ripescare subito le carte appena scartate
+            for (int i = 0; i < cardsToDraw; i++)
+            {
+                Card? replacement = PlayerDeck.DrawCard();
+                if (replacement == null)
+                {
+                    break;
+                }
+
+                Hand.Add(replacement);
+                drawnCount++;
+                Console.WriteLine($"[MULLIGAN] {Name} pesca '{replacement.Name}' in sostituzione.");
+            }
+
+            // Rimette nel mazzo le carte sostituite e rimescola
+            foreach (var returnedCard in validReplacements)
+            {
+                PlayerDeck.AddCard(returnedCard);
+            }
+            PlayerDeck.Shuffle();
+
+            // Se il mazzo aveva meno carte di quelle sostituite, completa la pesca dopo il rimescolamento
+            for (int i = drawnCount; i < cardsToDraw; i++)
+            {
+                Card? fallbackCard = PlayerDeck.DrawCard();
+                if (fallbackCard == null)
+                {
+                    break;
+                }
+
+                Hand.Add(fallbackCard);
+                Console.WriteLine($"[MULLIGAN] {Name} pesca '{fallbackCard.Name}' dopo il rimescolamento.");
+            }
+
+            return true;
+        }
+
+        private void SendToGraveyard(Card card)
+        {
+            if (card != null && !Graveyard.Contains(card))
+            {
+                Graveyard.Add(card);
+            }
         }
 
         private void DrawAndAddCard()
@@ -152,6 +264,7 @@ namespace CardGameEngine
 
                     CurrentMana -= spell.Cost;
                     Hand.Remove(spell);
+                    SendToGraveyard(spell);
                     targetCreature.CurrentDefense -= spell.EffectValue;
                     Console.WriteLine($"[MAGIA] {Name} lancia '{spell.Name}' su {targetCreature.Name} infliggendo {spell.EffectValue} danni!");
 
@@ -159,12 +272,14 @@ namespace CardGameEngine
                     {
                         Console.WriteLine($"[DISTRUZIONE] {targetCreature.Name} di {opponent.Name} è stata distrutta dalla magia!");
                         opponent.Board.Remove(targetCreature);
+                        opponent.SendToGraveyard(targetCreature);
                     }
                     return true;
 
                 case SpellEffectType.DamageOpponent:
                     CurrentMana -= spell.Cost;
                     Hand.Remove(spell);
+                    SendToGraveyard(spell);
                     opponent.Hp -= spell.EffectValue;
                     Console.WriteLine($"[MAGIA] {Name} lancia '{spell.Name}' infliggendo {spell.EffectValue} danni diretti a {opponent.Name}! (HP {opponent.Name}: {opponent.Hp})");
                     return true;
@@ -172,6 +287,7 @@ namespace CardGameEngine
                 case SpellEffectType.HealPlayer:
                     CurrentMana -= spell.Cost;
                     Hand.Remove(spell);
+                    SendToGraveyard(spell);
                     int hpPrima = Hp;
                     Hp = Math.Min(MaxHp, Hp + spell.EffectValue);
                     Console.WriteLine($"[MAGIA] {Name} lancia '{spell.Name}' e recupera {Hp - hpPrima} HP! (HP {Name}: {Hp}/{MaxHp})");
@@ -180,6 +296,7 @@ namespace CardGameEngine
                 case SpellEffectType.DrawCards:
                     CurrentMana -= spell.Cost;
                     Hand.Remove(spell);
+                    SendToGraveyard(spell);
                     Console.WriteLine($"[MAGIA] {Name} lancia '{spell.Name}' e pesca {spell.EffectValue} carte!");
                     for (int i = 0; i < spell.EffectValue; i++)
                     {
@@ -246,6 +363,7 @@ namespace CardGameEngine
             {
                 Console.WriteLine($"[DISTRUZIONE] {target.Name} di {opponent.Name} è stata distrutta!");
                 opponent.Board.Remove(target);
+                opponent.SendToGraveyard(target);
             }
 
             // Controllo distruzione creatura attaccante
@@ -253,6 +371,7 @@ namespace CardGameEngine
             {
                 Console.WriteLine($"[DISTRUZIONE] {attacker.Name} di {Name} è stata distrutta nel contrattacco!");
                 Board.Remove(attacker);
+                SendToGraveyard(attacker);
             }
         }
 
