@@ -6,6 +6,20 @@ namespace CardGameEngine
 {
     public class SimpleBot
     {
+        public void PerformMulligan(Player player, int maxKeepCost = 3)
+        {
+            if (player is null || player.HasMulliganed)
+            {
+                return;
+            }
+
+            List<Card> expensiveCards = player.Hand
+                .Where(c => c.Cost > maxKeepCost)
+                .ToList();
+
+            player.Mulligan(expensiveCards);
+        }
+
         public void PlayTurn(GameManager game)
         {
             if (game is null || game.IsGameOver)

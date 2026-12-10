@@ -32,11 +32,13 @@ namespace CardGameEngine.Tests
             _output.WriteLine($"Vittorie Bot 2: {result.Player2Wins}");
             _output.WriteLine($"Pareggi / Limite turni: {result.DrawsOrMaxTurnReached}");
             _output.WriteLine($"Media turni per partita: {result.AverageTurns:F2}");
+            _output.WriteLine($"Media carte nel cimitero a partita: {result.AverageGraveyardCardsPerGame:F2}");
 
             Assert.Equal(100, result.TotalGames);
             Assert.Equal(100, result.Player1Wins + result.Player2Wins + result.DrawsOrMaxTurnReached);
             Assert.True(result.Player1Wins + result.Player2Wins > 0, "Almeno una partita deve concludersi con un vincitore.");
             Assert.True(result.AverageTurns > 1 && result.AverageTurns <= 100);
+            Assert.True(result.AverageGraveyardCardsPerGame >= 0);
         }
 
         [Fact]
